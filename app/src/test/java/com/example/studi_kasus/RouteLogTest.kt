@@ -18,4 +18,23 @@ class RouteLogTest {
 
         assertEquals(listOf(first, second), RouteLog(file).read())
     }
+
+    @Test fun calculatesTotalDistanceKmForEmptySingleAndMultiplePoints() {
+        assertEquals(0.0, totalDistanceKm(emptyList()), 1e-9)
+        val p1 = RoutePoint(1000L, -6.175392, 106.827153)
+        assertEquals(0.0, totalDistanceKm(listOf(p1)), 1e-9)
+
+        val p2 = RoutePoint(2000L, -6.195022, 106.823015)
+        val p3 = RoutePoint(3000L, -6.208763, 106.845599)
+        val expected = distanceKm(p1, p2) + distanceKm(p2, p3)
+        assertEquals(expected, totalDistanceKm(listOf(p1, p2, p3)), 1e-9)
+        assertEquals(2.23, distanceKm(p1, p2), 0.05)
+
+        val file = folder.newFile("distance_route.csv")
+        val log = RouteLog(file)
+        log.append(p1)
+        log.append(p2)
+        log.append(p3)
+        assertEquals(expected, log.totalDistanceKm(), 1e-9)
+    }
 }

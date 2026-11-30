@@ -40,6 +40,11 @@ class MapActivity : AppCompatActivity() {
     private var marker: Marker? = null
     private val routeLog by lazy { RouteLog(noBackupFilesDir.resolve("route.csv")) }
     private val route = mutableListOf<LatLng>()
+    private var lastRoutePoint: RoutePoint? = null
+    private var totalDistanceKm = 0.0
+    private lateinit var runInfo: TextView
+    private lateinit var runnerName: String
+    private var targetKm = 1.0
     private var routeLine: Polyline? = null
     private var currentPosition: LatLng? = null
     private var started = false
@@ -68,16 +73,18 @@ class MapActivity : AppCompatActivity() {
         MapLibre.getInstance(this)
         setContentView(R.layout.activity_map)
         try {
-            route.addAll(routeLog.read().map { LatLng(it.latitude, it.longitude) })
+            val savedPoints = routeLog.read()
+            route.addAll(savedPoints.map { LatLng(it.latitude, it.longitude) })
+            lastRoutePoint = savedPoints.lastOrNull()
+            totalDistanceKm = totalDistanceKm(savedPoints)
         } catch (_: IOException) {
             Toast.makeText(this, R.string.route_failed, Toast.LENGTH_LONG).show()
         }
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        findViewById<TextView>(R.id.run_info).text = getString(
-            R.string.run_label,
-            intent.getStringExtra(EXTRA_RUNNER) ?: getString(R.string.default_runner),
-            intent.getDoubleExtra(EXTRA_TARGET_KM, 1.0)
-        )
+        runnerName = intent.getStringExtra(EXTRA_RUNNER) ?: getString(R.string.default_runner)
+        targetKm = intent.getDoubleExtra(EXTRA_TARGET_KM, 1.0)
+        runInfo = findViewById(R.id.run_info)
+        updateRunInfo()
         mapView = findViewById(R.id.map_view)
         mapView.onCreate(savedInstanceState)
         mapView.getMapAsync { readyMap ->
@@ -101,13 +108,21 @@ class MapActivity : AppCompatActivity() {
         currentPosition = position
         showPosition()
         if (route.lastOrNull() == position) return
+        val point = RoutePoint(location.time, location.latitude, location.longitude)
         try {
-            routeLog.append(RoutePoint(location.time, location.latitude, location.longitude))
+            routeLog.append(point)
+            lastRoutePoint?.let { totalDistanceKm += distanceKm(it, point) }
+            lastRoutePoint = point
             route.add(position)
+            updateRunInfo()
             drawRoute()
         } catch (_: IOException) {
             Toast.makeText(this, R.string.route_failed, Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun updateRunInfo() {
+        runInfo.text = getString(R.string.run_label, runnerName, totalDistanceKm, targetKm)
     }
 
     private fun drawRoute() {
