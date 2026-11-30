@@ -10,5 +10,6 @@
     <string name="location_denied">Izin lokasi ditolak. Peta tetap bisa digunakan.</string>
     <string name="location_unavailable">Lokasi belum tersedia. Pastikan layanan lokasi aktif.</string>
     <string name="location_failed">Gagal mendapatkan lokasi.</string>
+    <string name="route_failed">Gagal menyimpan atau membaca rekaman rute.</string>
     <string name="run_label">%1$s · target %2$.1f km</string>
 </resources>

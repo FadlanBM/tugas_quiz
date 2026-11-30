@@ -2,8 +2,10 @@ package com.example.studi_kasus
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.location.Location
 import android.os.Bundle
 import android.os.Looper
+import java.io.IOException
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
@@ -18,6 +20,8 @@ import com.google.android.gms.location.Priority
 import org.maplibre.android.MapLibre
 import org.maplibre.android.annotations.Marker
 import org.maplibre.android.annotations.MarkerOptions
+import org.maplibre.android.annotations.Polyline
+import org.maplibre.android.annotations.PolylineOptions
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapView
@@ -34,14 +38,16 @@ class MapActivity : AppCompatActivity() {
     private val locationClient by lazy { LocationServices.getFusedLocationProviderClient(this) }
     private var map: MapLibreMap? = null
     private var marker: Marker? = null
+    private val routeLog by lazy { RouteLog(noBackupFilesDir.resolve("route.csv")) }
+    private val route = mutableListOf<LatLng>()
+    private var routeLine: Polyline? = null
     private var currentPosition: LatLng? = null
     private var started = false
     private var tracking = false
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
             for (location in result.locations) {
-                currentPosition = LatLng(location.latitude, location.longitude)
-                showPosition()
+                recordLocation(location)
             }
         }
     }
@@ -61,6 +67,11 @@ class MapActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         MapLibre.getInstance(this)
         setContentView(R.layout.activity_map)
+        try {
+            route.addAll(routeLog.read().map { LatLng(it.latitude, it.longitude) })
+        } catch (_: IOException) {
+            Toast.makeText(this, R.string.route_failed, Toast.LENGTH_LONG).show()
+        }
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         findViewById<TextView>(R.id.run_info).text = getString(
             R.string.run_label,
@@ -73,6 +84,7 @@ class MapActivity : AppCompatActivity() {
             readyMap.setStyle(STYLE_URL) {
                 map = readyMap
                 showPosition()
+                drawRoute()
             }
         }
         findViewById<Button>(R.id.my_position).setOnClickListener {
@@ -80,6 +92,29 @@ class MapActivity : AppCompatActivity() {
                 map?.animateCamera(CameraUpdateFactory.newLatLngZoom(position, 16.0))
             } ?: Toast.makeText(this, R.string.location_unavailable, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun recordLocation(location: Location) {
+        if (!location.latitude.isFinite() || !location.longitude.isFinite() ||
+            location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0) return
+        val position = LatLng(location.latitude, location.longitude)
+        currentPosition = position
+        showPosition()
+        if (route.lastOrNull() == position) return
+        try {
+            routeLog.append(RoutePoint(location.time, location.latitude, location.longitude))
+            route.add(position)
+            drawRoute()
+        } catch (_: IOException) {
+            Toast.makeText(this, R.string.route_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun drawRoute() {
+        val readyMap = map ?: return
+        if (route.size < 2) return
+        routeLine?.let { readyMap.removePolyline(it) }
+        routeLine = readyMap.addPolyline(PolylineOptions().addAll(route).color(0xFF1565C0.toInt()).width(5f))
     }
 
     private fun showPosition() {
