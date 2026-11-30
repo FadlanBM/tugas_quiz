@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">JalanSehat</string>
+    <string name="description">Pantau posisi saat berjalan atau berlari. Lokasi diperbarui selama peta terbuka.</string>
+    <string name="runner_hint">Nama pelari</string>
+    <string name="target_hint">Target jarak (km)</string>
+    <string name="default_runner">Pelari</string>
+    <string name="open_map">Buka peta</string>
+    <string name="author_identity">Pembuat: FadlanBM · NIM: belum diisi</string>
+    <string name="my_position">Posisiku</string>
+    <string name="location_denied">Izin lokasi ditolak. Peta tetap bisa digunakan.</string>
+    <string name="location_unavailable">Lokasi belum tersedia. Pastikan layanan lokasi aktif.</string>
+    <string name="location_failed">Gagal mendapatkan lokasi.</string>
+    <string name="run_label">%1$s · target %2$.1f km</string>
+</resources>
